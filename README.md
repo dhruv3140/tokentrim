@@ -10,6 +10,7 @@ optimizer that doubles as a lead-generation tool for committed API capacity).
 
 ![Home page](docs/home.png)
 ![Report page](docs/report.png)
+![Report with spend by model, spend by team and cost per customer](docs/report-rollups.png)
 ![Report on a phone](docs/report-mobile.png)
 
 **Demo video:** [docs/demo.mp4](docs/demo.mp4) — a 12-second capture of the real flow on the deployed site:
@@ -17,7 +18,9 @@ load the example workload, press "Show my savings", land on the report, scroll t
 the lead form.
 
 Lighthouse mobile on the deployed URL (Chrome, simulated mobile throttling): home **98 / 100 / 96**, report
-page **98 / 93 / 96** for performance, accessibility and best practices.
+page **98 / 93 / 96** for performance, accessibility and best practices. The report-page numbers were measured
+before the spend-by-model, spend-by-team and cost-per-customer sections were added on 17 Dec; the home page is
+unchanged since the measurement.
 
 ## Quick start
 
