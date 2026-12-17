@@ -4,6 +4,8 @@ import LeverChart from "@/components/LeverChart";
 import LeadForm from "@/components/LeadForm";
 import CopyLink from "@/components/CopyLink";
 import { getStore } from "@/lib/store";
+import { decodeWorkload } from "@/lib/report-codec";
+import { computeReport } from "@/lib/engine";
 import { usd, compact, percent } from "@/lib/format";
 import { QUALITY_LABELS, TASK_LABELS } from "@/lib/pricing";
 
@@ -11,9 +13,21 @@ export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ id: string }> };
 
+async function resolveReport(id: string) {
+  const stored = await getStore().getReport(id);
+  if (stored) return stored;
+  const lines = decodeWorkload(id);
+  if (!lines) return null;
+  try {
+    return { id, createdAt: new Date().toISOString(), lines, report: computeReport(lines) };
+  } catch {
+    return null;
+  }
+}
+
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { id } = await params;
-  const stored = await getStore().getReport(id);
+  const stored = await resolveReport(id);
   if (!stored) return { title: "Report not found" };
   const { report } = stored;
   const title =
@@ -34,7 +48,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function ReportPage({ params }: Params) {
   const { id } = await params;
-  const stored = await getStore().getReport(id);
+  const stored = await resolveReport(id);
   if (!stored) notFound();
 
   const { report } = stored;

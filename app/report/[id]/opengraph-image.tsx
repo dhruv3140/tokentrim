@@ -1,5 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getStore } from "@/lib/store";
+import { decodeWorkload } from "@/lib/report-codec";
+import { computeReport } from "@/lib/engine";
 import { usd } from "@/lib/format";
 
 export const size = { width: 1200, height: 630 };
@@ -9,7 +11,17 @@ export const alt = "TokenTrim LLM cost report";
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const stored = await getStore().getReport(id);
-  const report = stored?.report;
+  let report = stored?.report;
+  if (!report) {
+    const lines = decodeWorkload(id);
+    if (lines) {
+      try {
+        report = computeReport(lines);
+      } catch {
+        report = undefined;
+      }
+    }
+  }
   const headline = report
     ? report.verdict === "already-efficient"
       ? "Already near the floor"

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { computeReport } from "@/lib/engine";
+import { encodeWorkload } from "@/lib/report-codec";
 import { REPORT_RATE_LIMIT, getStore, hashIp } from "@/lib/store";
 import { TASK_TYPE_VALUES } from "@/lib/intake/schema";
 
@@ -54,7 +55,11 @@ export async function POST(request: Request) {
 
   try {
     const report = computeReport(parsed.data.lines);
-    const id = await store.saveReport({ lines: parsed.data.lines, report });
+    // With a database the id is a short random string. Without one the workload
+    // travels in the URL, so the share link still resolves after a cold start.
+    const id = process.env.DATABASE_URL
+      ? await store.saveReport({ lines: parsed.data.lines, report })
+      : encodeWorkload(parsed.data.lines);
     return NextResponse.json({ id }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "unknown error";
