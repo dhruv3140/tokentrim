@@ -23,14 +23,21 @@ that proves the levers cannot double count. The plain-English intake with a JSON
 zod validation, a 12-second timeout and a rule-based fallback that runs with no key at all. The workload
 form with localStorage persistence, the results page with the top-three model table and the lever chart,
 the public report URL with a generated Open Graph image, and lead capture with per-IP rate limits and a
-$5/day LLM cap. 31 tests, CI green on the first two commits, repo public.
+$5/day LLM cap. 31 tests, CI green on every commit, repo public at github.com/dhruv3140/tokentrim.
+Deployed to https://tokentrim-two-eta.vercel.app/ with Postgres for reports and leads, and Resend sending
+the report email. Lighthouse mobile: home 98/100/96, report 98/93/96 (performance, accessibility, best
+practices).
 **Learned:** Two things about prices that changed the product. First, several providers publish no batch
 rate or no cache read price, so "savings" from those levers would have been invented; the engine now
 switches a lever off and says so. Second, caching only pays above roughly 8,600 requests a month, because
 a 5-minute cache goes cold between requests below that; the report says that too, instead of crediting a
 saving the user will never see.
-**Stuck on:** The Vercel build failed on the first deployment and the production domain serves
-DEPLOYMENT_NOT_FOUND, while a clean clone builds locally and CI passes on the same commit. Next step is
-reading the build log. The Neon project exists but I have not captured its connection string yet.
-**Tomorrow:** Deploy green with the database wired up, then Lighthouse on the deployed URL, then the
-entrepreneurial docs.
+**Stuck on:** Two things cost real time. The first deployment failed with "Build cache cleared after a
+dependency security block" because next@15.5.4 is flagged for CVE-2025-66478; the build log said so plainly
+and upgrading to 15.5.31 fixed it. Then report pages 404'd on the live site because the in-memory store
+does not survive between serverless invocations; the Neon integration on Vercel injected DATABASE_URL and
+that fixed it. Still open: Resend only delivers to the account owner until a sending domain is verified, so
+a public visitor's email is stored but not sent, and the form says so.
+**Tomorrow:** Start the day-3 commit (accessibility pass on the report page, and the "top three options"
+table on mobile), then the day-4 work: a usage-CSV import for the bonus, and tightening the intake prompt
+with the failure cases found in testing.
