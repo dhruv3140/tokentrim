@@ -12,8 +12,12 @@ optimizer that doubles as a lead-generation tool for committed API capacity).
 ![Report page](docs/report.png)
 ![Report on a phone](docs/report-mobile.png)
 
-**Demo video:** recording in progress; the link lands here before submission. Until then the three
-screenshots above and the live URL are the demo: the example workload is one click away on the home page.
+**Demo video:** [docs/demo.mp4](docs/demo.mp4) — a 12-second capture of the real flow on the deployed site:
+load the example workload, press "Show my savings", land on the report, scroll through the lever chart and
+the lead form.
+
+Lighthouse mobile on the deployed URL (Chrome, simulated mobile throttling): home **98 / 100 / 96**, report
+page **98 / 93 / 96** for performance, accessibility and best practices.
 
 ## Quick start
 
