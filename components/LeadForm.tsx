@@ -43,7 +43,7 @@ export default function LeadForm({
       setMessage(
         body.emailed
           ? "Saved. The report link is in your inbox."
-          : "Saved. Email delivery is not configured in this deployment, so use the link above to keep it.",
+          : "Saved. This deployment can only email the account owner until a sending domain is verified, so use the link above to keep your report.",
       );
     } catch {
       setStatus("error");

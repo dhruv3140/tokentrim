@@ -37,6 +37,10 @@ uses the rule-based parser, and leads are accepted without email delivery.
 | `DATABASE_URL` | Postgres (Neon) for reports and leads | Report ids carry the workload in the URL; leads are not stored |
 | `NEXT_PUBLIC_SITE_URL` | Base URL used in emails and share links | Falls back to localhost / the request origin |
 | `RESEND_API_KEY`, `RESEND_FROM` | Transactional email for the report link | The lead is stored and the UI says the email was not sent |
+
+Email note: the deployed demo uses Resend's free tier with no verified domain, so Resend only delivers to the
+account owner's own address. Every other lead is still stored, and the form says the email could not be
+sent. Verifying a domain and setting `RESEND_FROM` to an address on it is the only change needed.
 | `INTAKE_LLM_API_KEY`, `INTAKE_LLM_PROVIDER`, `INTAKE_LLM_MODEL` | Enables the AI intake (OpenAI-compatible or Gemini) | The rule-based parser runs and the UI says AI intake is off |
 
 ## Decisions
