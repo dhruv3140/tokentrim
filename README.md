@@ -1,32 +1,64 @@
 # TokenTrim
 
-A free LLM cost audit. You describe a workload in plain English, TokenTrim turns it into structured
-lines, and a deterministic engine prices the current setup against cheaper models, prompt caching,
-batch pricing, routing and committed capacity. Built for the Meterline assignment.
+TokenTrim is a free LLM cost audit: describe a workload in plain English and it prices your current setup
+against cheaper models, prompt caching, batch pricing, routing and committed capacity, with every price
+taken from the provider's own pricing page. It is built for the Meterline assignment (an LLM cost
+optimizer that doubles as a lead-generation tool for committed API capacity).
 
-Live: deployed URL is added here once the Vercel project finishes its first build.
+**Live:** https://tokentrim-two-eta.vercel.app/
+**Repo:** https://github.com/dhruv3140/tokentrim
 
-## What it does
+![Home page](docs/home.png)
+![Report page](docs/report.png)
+![Report on a phone](docs/report-mobile.png)
 
-1. Plain-English intake (LLM with a JSON schema, or a rule-based parser when no key is configured).
-2. A workload form for up to six lines across 17 models from six providers, persisted in localStorage.
-3. A deterministic cost engine: downgrade, caching, batch, routing, committed capacity, applied in
-   that order so no dollar is counted twice.
-4. A results page with headline savings, per-line breakdown, the top three models per line, and a
-   lever chart, plus a public share URL with a generated Open Graph image.
-5. Lead capture into Postgres with per-IP rate limits, a honeypot field and a hard daily LLM spend cap.
+**Demo video:** recording in progress; the link lands here before submission. Until then the three
+screenshots above and the live URL are the demo: the example workload is one click away on the home page.
 
 ## Quick start
 
 ```bash
 npm install
-npm run dev      # http://localhost:3000
-npm test         # 31 tests
-npm run build
+npm run dev        # http://localhost:3000
+npm test           # 31 tests
+npm run build      # production build
+npm start
 ```
 
-No environment variables are required. See `.env.example` for the optional ones.
+Deploy: push to `main` on a Vercel project with the repo connected, or `vercel --prod`.
+
+### Environment variables
+
+None are required. The app runs with an empty environment: reports are carried in their URL, the intake
+uses the rule-based parser, and leads are accepted without email delivery.
+
+| Variable | What it does | Without it |
+| --- | --- | --- |
+| `DATABASE_URL` | Postgres (Neon) for reports and leads | Report ids carry the workload in the URL; leads are not stored |
+| `NEXT_PUBLIC_SITE_URL` | Base URL used in emails and share links | Falls back to localhost / the request origin |
+| `RESEND_API_KEY`, `RESEND_FROM` | Transactional email for the report link | The lead is stored and the UI says the email was not sent |
+| `INTAKE_LLM_API_KEY`, `INTAKE_LLM_PROVIDER`, `INTAKE_LLM_MODEL` | Enables the AI intake (OpenAI-compatible or Gemini) | The rule-based parser runs and the UI says AI intake is off |
 
 ## Decisions
 
-See ARCHITECTURE.md.
+1. **Levers run in a fixed order and are measured on the running total.** Downgrade first (it resets the
+   price basis), then caching, then batch, then routing, then the 20% committed-capacity discount. A
+   property test walks 6 task types x 3 quality levels x 3 cache shares x 3 batch shares and asserts
+   `baseline - optimised == sum(levers)` to six decimals. The alternative, computing each lever against
+   the original baseline and adding them up, overstates savings by 30-60% on realistic workloads because
+   caching and batch both apply to a price that the downgrade already changed.
+2. **The recommended model is chosen on optimised cost, not list price.** The cheapest list-price model
+   often publishes no cache read rate, so a slightly more expensive model with real cache pricing wins on
+   total cost. The downgrade lever is still measured on list price so it can never go negative.
+3. **No key, no problem.** The intake ships with a rule-based parser that satisfies the same zod schema as
+   the LLM path, so the product works in a deployment with no API key and no spend. The alternative was
+   making the required AI feature a hard dependency on a key I do not have.
+4. **Missing prices turn a lever off instead of guessing.** DeepSeek and Together publish no batch rate;
+   Mistral Small 4 and two Qwen models publish no cache read price. Those levers report zero and say why,
+   because a made-up 50% discount would be a made-up dollar figure on a page people screenshot.
+5. **Reports are pure functions, so the URL can be the database.** When `DATABASE_URL` is set the id is a
+   short random string; when it is not, the workload is encoded in the URL and the report is recomputed on
+   read. That keeps every share link working on a deployment with no database, at the cost of a long URL.
+
+More detail in [ARCHITECTURE.md](ARCHITECTURE.md), the price table in
+[PRICING_SOURCES.md](PRICING_SOURCES.md), and the tier reasoning in [MODEL_TIERS.md](MODEL_TIERS.md).

@@ -60,7 +60,7 @@ export default async function ReportPage({ params }: Params) {
   return (
     <article className="space-y-6 pb-10">
       <header className="space-y-3 pt-4">
-        <p className="chip inline-block">Report {stored.id}</p>
+        <p className="chip inline-block">{stored.id.startsWith("l.") ? "Shared report" : `Report ${stored.id}`}</p>
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
           {report.verdict === "already-efficient"
             ? "You are already close to the floor."
