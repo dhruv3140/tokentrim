@@ -216,7 +216,7 @@ export default async function ReportPage({ params }: Params) {
 
       <LeverChart levers={report.levers} />
 
-      <section id="talk" className="grid gap-3 sm:grid-cols-2">
+      <section id="talk" className="grid items-start gap-3 sm:grid-cols-2">
         <LeadForm
           reportId={stored.id}
           intent={report.verdict === "already-efficient" ? "price-alerts" : "report"}
