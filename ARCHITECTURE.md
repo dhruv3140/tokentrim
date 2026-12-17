@@ -34,9 +34,13 @@ flowchart TD
    the user presses the button, so a wrong guess is cheap to fix.
 3. **Calculation.** `POST /api/reports` validates the lines with zod, then runs `computeReport`:
    a pure function, no network, no clock, no randomness. The same input always gives the same report.
-4. **Storage.** The report is written to Postgres as JSON (id, lines, report). The public page reads it by
-   id. No email is part of the report payload, which is what makes the share URL safe to publish.
-5. **Share.** `/report/[id]` renders server-side. `opengraph-image.tsx` renders a 1200x630 PNG from the
+4. **Storage.** The report is written to Postgres as JSON (id, lines, report, customers_per_month). The
+   public page reads it by id. No email is part of the report payload, which is what makes the share URL
+   safe to publish.
+5. **Rollups.** `lib/breakdown.ts` derives spend by model, spend by team (only from lines that carry a
+   team label), cost per 1,000 requests, and cost per active customer. Cost per customer is null when the
+   visitor did not give a customer count, so the page shows "not set" instead of a made-up divisor.
+6. **Share.** `/report/[id]` renders server-side. `opengraph-image.tsx` renders a 1200x630 PNG from the
    same stored report, so the link preview carries the savings figure.
 6. **Lead.** `POST /api/leads` rate-limits per IP, drops honeypot hits, stores the lead, and asks Resend
    for a transactional email. If Resend is not configured the lead is still stored and the UI says the

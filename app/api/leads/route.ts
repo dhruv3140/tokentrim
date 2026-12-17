@@ -12,6 +12,7 @@ const bodySchema = z.object({
   spendBand: z.enum(["<1k", "1k-10k", "10k-50k", "50k+", "unknown"]).optional(),
   reportId: z.string().trim().max(32).optional().or(z.literal("")),
   intent: z.enum(["report", "price-alerts", "call"]).default("report"),
+  budgetAlertUsd: z.number().finite().positive().max(10_000_000).optional(),
   /** Hidden field: bots fill it, people never see it. */
   website: z.string().max(0).optional().or(z.literal("")),
 });
@@ -52,6 +53,7 @@ export async function POST(request: Request) {
     spendBand: parsed.data.spendBand,
     intent: parsed.data.intent,
     ipHash: hashIp(ip),
+    budgetAlertUsd: parsed.data.budgetAlertUsd,
   });
 
   let emailed = false;

@@ -24,7 +24,7 @@ page **98 / 93 / 96** for performance, accessibility and best practices.
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # 31 tests
+npm test           # 37 tests
 npm run build      # production build
 npm start
 ```

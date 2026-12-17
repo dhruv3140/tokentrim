@@ -13,10 +13,10 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const stored = await getStore().getReport(id);
   let report = stored?.report;
   if (!report) {
-    const lines = decodeWorkload(id);
-    if (lines) {
+    const decoded = decodeWorkload(id);
+    if (decoded) {
       try {
-        report = computeReport(lines);
+        report = computeReport(decoded.lines);
       } catch {
         report = undefined;
       }

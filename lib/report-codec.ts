@@ -24,20 +24,29 @@ function fromBase64Url(input: string): string {
   return new TextDecoder().decode(bytes);
 }
 
-export function encodeWorkload(lines: WorkloadLine[]): string {
-  return PREFIX + toBase64Url(JSON.stringify(lines));
+export interface EncodedReport {
+  lines: WorkloadLine[];
+  customersPerMonth?: number;
+}
+
+export function encodeWorkload(lines: WorkloadLine[], customersPerMonth?: number): string {
+  const payload: EncodedReport = customersPerMonth ? { lines, customersPerMonth } : { lines };
+  return PREFIX + toBase64Url(JSON.stringify(payload));
 }
 
 export function isEncodedReportId(id: string): boolean {
   return id.startsWith(PREFIX);
 }
 
-export function decodeWorkload(id: string): WorkloadLine[] | null {
+export function decodeWorkload(id: string): EncodedReport | null {
   if (!isEncodedReportId(id)) return null;
   try {
-    const parsed = JSON.parse(fromBase64Url(id.slice(PREFIX.length))) as WorkloadLine[];
-    if (!Array.isArray(parsed) || parsed.length === 0 || parsed.length > 6) return null;
-    return parsed;
+    const parsed = JSON.parse(fromBase64Url(id.slice(PREFIX.length))) as EncodedReport | WorkloadLine[];
+    const payload: EncodedReport = Array.isArray(parsed) ? { lines: parsed } : parsed;
+    if (!Array.isArray(payload.lines) || payload.lines.length === 0 || payload.lines.length > 6) {
+      return null;
+    }
+    return payload;
   } catch {
     return null;
   }

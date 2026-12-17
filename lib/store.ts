@@ -10,6 +10,8 @@ export interface StoredReport {
   createdAt: string;
   lines: WorkloadLine[];
   report: Report;
+  /** Active customers per month, when the visitor told us. Drives cost per customer. */
+  customersPerMonth?: number;
 }
 
 export interface LeadInput {
@@ -20,10 +22,16 @@ export interface LeadInput {
   spendBand?: string;
   intent: "report" | "price-alerts" | "call";
   ipHash: string;
+  /** "Alert me if my spend goes above this" in USD, when the visitor set one. */
+  budgetAlertUsd?: number;
 }
 
 export interface Store {
-  saveReport(input: { lines: WorkloadLine[]; report: Report }): Promise<string>;
+  saveReport(input: {
+    lines: WorkloadLine[];
+    report: Report;
+    customersPerMonth?: number;
+  }): Promise<string>;
   getReport(id: string): Promise<StoredReport | null>;
   addLead(lead: LeadInput): Promise<void>;
   spendTodayUsd(): Promise<number>;
@@ -49,13 +57,18 @@ class MemoryStore implements Store {
   private spend = 0;
   private limits = new Map<string, { start: number; count: number }>();
 
-  async saveReport(input: { lines: WorkloadLine[]; report: Report }): Promise<string> {
+  async saveReport(input: {
+    lines: WorkloadLine[];
+    report: Report;
+    customersPerMonth?: number;
+  }): Promise<string> {
     const id = newId();
     this.reports.set(id, {
       id,
       createdAt: new Date().toISOString(),
       lines: input.lines,
       report: input.report,
+      customersPerMonth: input.customersPerMonth,
     });
     return id;
   }
@@ -103,8 +116,10 @@ class NeonStore implements Store {
           id text primary key,
           created_at timestamptz not null default now(),
           lines jsonb not null,
-          report jsonb not null
+          report jsonb not null,
+          customers_per_month integer
         )`;
+        await this.sql`alter table reports add column if not exists customers_per_month integer`;
         await this.sql`create table if not exists leads (
           id text primary key,
           report_id text,
@@ -114,8 +129,10 @@ class NeonStore implements Store {
           spend_band text,
           intent text not null,
           ip_hash text,
+          budget_alert_usd numeric,
           created_at timestamptz not null default now()
         )`;
+        await this.sql`alter table leads add column if not exists budget_alert_usd numeric`;
         await this.sql`create table if not exists llm_spend (
           day date primary key,
           requests integer not null default 0,
@@ -131,21 +148,28 @@ class NeonStore implements Store {
     return this.ready;
   }
 
-  async saveReport(input: { lines: WorkloadLine[]; report: Report }): Promise<string> {
+  async saveReport(input: {
+    lines: WorkloadLine[];
+    report: Report;
+    customersPerMonth?: number;
+  }): Promise<string> {
     await this.ensureSchema();
     const id = newId();
-    await this.sql`insert into reports (id, lines, report)
-      values (${id}, ${JSON.stringify(input.lines)}::jsonb, ${JSON.stringify(input.report)}::jsonb)`;
+    await this.sql`insert into reports (id, lines, report, customers_per_month)
+      values (${id}, ${JSON.stringify(input.lines)}::jsonb, ${JSON.stringify(input.report)}::jsonb,
+      ${input.customersPerMonth ?? null})`;
     return id;
   }
 
   async getReport(id: string): Promise<StoredReport | null> {
     await this.ensureSchema();
-    const rows = (await this.sql`select id, created_at, lines, report from reports where id = ${id} limit 1`) as Array<{
+    const rows = (await this.sql`select id, created_at, lines, report, customers_per_month
+      from reports where id = ${id} limit 1`) as Array<{
       id: string;
       created_at: string;
       lines: WorkloadLine[];
       report: Report;
+      customers_per_month: number | null;
     }>;
     if (!rows.length) return null;
     const row = rows[0];
@@ -154,14 +178,15 @@ class NeonStore implements Store {
       createdAt: new Date(row.created_at).toISOString(),
       lines: row.lines,
       report: row.report,
+      customersPerMonth: row.customers_per_month ?? undefined,
     };
   }
 
   async addLead(lead: LeadInput): Promise<void> {
     await this.ensureSchema();
-    await this.sql`insert into leads (id, report_id, email, company, role, spend_band, intent, ip_hash)
+    await this.sql`insert into leads (id, report_id, email, company, role, spend_band, intent, ip_hash, budget_alert_usd)
       values (${newId()}, ${lead.reportId}, ${lead.email}, ${lead.company ?? null}, ${lead.role ?? null},
-      ${lead.spendBand ?? null}, ${lead.intent}, ${lead.ipHash})`;
+      ${lead.spendBand ?? null}, ${lead.intent}, ${lead.ipHash}, ${lead.budgetAlertUsd ?? null})`;
   }
 
   async spendTodayUsd(): Promise<number> {

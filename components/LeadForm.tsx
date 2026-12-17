@@ -21,6 +21,7 @@ export default function LeadForm({
   const [company, setCompany] = useState("");
   const [role, setRole] = useState("");
   const [spendBand, setSpendBand] = useState("unknown");
+  const [budgetAlert, setBudgetAlert] = useState("");
   const [status, setStatus] = useState<"idle" | "busy" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
 
@@ -31,7 +32,16 @@ export default function LeadForm({
       const response = await fetch("/api/leads", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email, company, role, spendBand, reportId, intent, website: "" }),
+        body: JSON.stringify({
+          email,
+          company,
+          role,
+          spendBand,
+          reportId,
+          intent,
+          website: "",
+          budgetAlertUsd: Number(budgetAlert.replace(/[^0-9.]/g, "")) || undefined,
+        }),
       });
       const body = (await response.json()) as { ok?: boolean; emailed?: boolean; error?: string };
       if (!response.ok || !body.ok) {
@@ -63,6 +73,25 @@ export default function LeadForm({
     <form onSubmit={submit} className="card p-4 sm:p-5">
       <h3 className="text-base font-semibold">{heading}</h3>
       <p className="mt-1 text-sm text-[var(--ink-dim)]">{blurb}</p>
+      {intent === "price-alerts" ? (
+        <div className="mt-3">
+          <label className="label" htmlFor="lead-alert">
+            Alert me when my monthly spend goes above (USD, optional)
+          </label>
+          <input
+            id="lead-alert"
+            className="field numeric mt-1 max-w-xs"
+            inputMode="decimal"
+            value={budgetAlert}
+            placeholder="500"
+            onChange={(event) => setBudgetAlert(event.target.value)}
+            aria-describedby="lead-alert-help"
+          />
+          <p id="lead-alert-help" className="mt-1 text-xs text-[var(--ink-dim)]">
+            A number, not a percentage, because that is what a budget review asks for.
+          </p>
+        </div>
+      ) : null}
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <label className="label" htmlFor="lead-email">

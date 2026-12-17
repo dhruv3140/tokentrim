@@ -28,6 +28,7 @@ function toNumber(value: string, fallback: number): number {
 export default function WorkloadForm() {
   const router = useRouter();
   const [lines, setLines] = useState<WorkloadLine[]>([emptyLine("line-1")]);
+  const [customers, setCustomers] = useState("");
   const [hydrated, setHydrated] = useState(false);
   const [intake, setIntake] = useState("");
   const [intakeBusy, setIntakeBusy] = useState(false);
@@ -40,8 +41,9 @@ export default function WorkloadForm() {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw) as { lines?: WorkloadLine[] };
+        const parsed = JSON.parse(raw) as { lines?: WorkloadLine[]; customers?: string };
         if (Array.isArray(parsed.lines) && parsed.lines.length) setLines(parsed.lines);
+        if (typeof parsed.customers === "string") setCustomers(parsed.customers);
       }
     } catch {
       /* a corrupt draft is not worth an error message */
@@ -52,11 +54,11 @@ export default function WorkloadForm() {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ lines }));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ lines, customers }));
     } catch {
       /* private mode: the form still works, it just will not persist */
     }
-  }, [lines, hydrated]);
+  }, [lines, customers, hydrated]);
 
   function update(id: string, patch: Partial<WorkloadLine>) {
     setLines((current) => current.map((line) => (line.id === id ? { ...line, ...patch } : line)));
@@ -135,10 +137,15 @@ export default function WorkloadForm() {
     setBusy(true);
     setNotice(null);
     try {
+      const customerCount = Number(customers.replace(/,/g, ""));
       const response = await fetch("/api/reports", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ lines }),
+        body: JSON.stringify({
+          lines,
+          customersPerMonth:
+            Number.isFinite(customerCount) && customerCount > 0 ? customerCount : undefined,
+        }),
       });
       const body = (await response.json()) as { id?: string; error?: string };
       if (!response.ok || !body.id) {
@@ -229,6 +236,19 @@ export default function WorkloadForm() {
                     value={line.label}
                     maxLength={80}
                     onChange={(event) => update(line.id, { label: event.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="label" htmlFor={`${line.id}-owner`}>
+                    Team or project (optional)
+                  </label>
+                  <input
+                    id={`${line.id}-owner`}
+                    className="field mt-1"
+                    value={line.owner ?? ""}
+                    maxLength={60}
+                    placeholder="Support, Search, Billing…"
+                    onChange={(event) => update(line.id, { owner: event.target.value })}
                   />
                 </div>
                 <div>
@@ -404,6 +424,24 @@ export default function WorkloadForm() {
             </fieldset>
           );
         })}
+      </div>
+
+      <div className="card p-4 sm:p-5">
+        <label className="label" htmlFor="customers">
+          Active customers a month (optional)
+        </label>
+        <input
+          id="customers"
+          className="field numeric mt-1 max-w-xs"
+          inputMode="numeric"
+          value={customers}
+          onChange={(event) => setCustomers(event.target.value)}
+          aria-describedby="customers-help"
+        />
+        <p id="customers-help" className="mt-1 text-xs text-[var(--ink-dim)]">
+          We use it to show cost per active customer. Leave it blank and we skip that number
+          rather than guess it.
+        </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">

@@ -8,6 +8,7 @@ import { decodeWorkload } from "@/lib/report-codec";
 import { computeReport } from "@/lib/engine";
 import { usd, compact, percent } from "@/lib/format";
 import { QUALITY_LABELS, TASK_LABELS } from "@/lib/pricing";
+import { rollupByModel, rollupByOwner, unitCosts } from "@/lib/breakdown";
 
 export const dynamic = "force-dynamic";
 
@@ -16,10 +17,16 @@ type Params = { params: Promise<{ id: string }> };
 async function resolveReport(id: string) {
   const stored = await getStore().getReport(id);
   if (stored) return stored;
-  const lines = decodeWorkload(id);
-  if (!lines) return null;
+  const decoded = decodeWorkload(id);
+  if (!decoded) return null;
   try {
-    return { id, createdAt: new Date().toISOString(), lines, report: computeReport(lines) };
+    return {
+      id,
+      createdAt: new Date().toISOString(),
+      lines: decoded.lines,
+      report: computeReport(decoded.lines),
+      customersPerMonth: decoded.customersPerMonth,
+    };
   } catch {
     return null;
   }
@@ -56,6 +63,11 @@ export default async function ReportPage({ params }: Params) {
   const reportUrl = `${site}/report/${stored.id}`;
   const savingShare =
     report.baselineMonthly > 0 ? report.monthlySavings / report.baselineMonthly : 0;
+  const byModel = rollupByModel(report);
+  const byOwner = rollupByOwner(report);
+  const unit = unitCosts(report, stored.customersPerMonth);
+  const exact = (value: number) =>
+    value < 1 ? `$${value.toFixed(3)}` : `$${value.toFixed(2)}`;
 
   return (
     <article className="space-y-6 pb-10">
@@ -119,6 +131,92 @@ export default async function ReportPage({ params }: Params) {
           </p>
         </section>
       ) : null}
+
+      <section aria-labelledby="unit-heading" className="card p-4 sm:p-5">
+        <h2 id="unit-heading" className="text-lg font-semibold">What each request and each customer costs</h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <div>
+            <p className="label">Cost per 1,000 requests</p>
+            <p className="numeric mt-1 text-2xl font-semibold">
+              {unit.costPerThousandRequests === null ? "n/a" : exact(unit.costPerThousandRequests)}
+            </p>
+            <p className="text-xs text-[var(--ink-dim)]">
+              across {compact(unit.requestsPerMonth)} requests a month
+            </p>
+          </div>
+          <div>
+            <p className="label">Cost per active customer</p>
+            <p className="numeric mt-1 text-2xl font-semibold">
+              {unit.costPerCustomer === null ? "not set" : exact(unit.costPerCustomer)}
+            </p>
+            <p className="text-xs text-[var(--ink-dim)]">
+              {stored.customersPerMonth
+                ? `at ${compact(stored.customersPerMonth)} customers a month`
+                : "add active customers to see it"}
+            </p>
+          </div>
+          <div>
+            <p className="label">After optimisation</p>
+            <p className="numeric mt-1 text-2xl font-semibold text-[var(--accent)]">
+              {unit.costPerThousandRequests === null
+                ? "n/a"
+                : exact((report.optimisedMonthly / unit.requestsPerMonth) * 1000)}
+            </p>
+            <p className="text-xs text-[var(--ink-dim)]">per 1,000 requests, same quality bar</p>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="model-heading" className="card p-4 sm:p-5">
+        <h2 id="model-heading" className="text-lg font-semibold">Where the spend actually goes</h2>
+        <p className="mt-1 text-sm text-[var(--ink-dim)]">
+          Monthly spend by model, at today&apos;s published prices.
+        </p>
+        <table className="mt-3 w-full text-sm">
+          <thead>
+            <tr className="text-left text-xs uppercase tracking-wide text-[var(--ink-dim)]">
+              <th scope="col" className="py-1 font-medium">Model</th>
+              <th scope="col" className="py-1 text-right font-medium">Monthly</th>
+              <th scope="col" className="py-1 text-right font-medium">Share</th>
+            </tr>
+          </thead>
+          <tbody>
+            {byModel.map((slice) => (
+              <tr key={slice.key} className="border-t border-[var(--line)]">
+                <td className="py-1.5">{slice.label}</td>
+                <td className="numeric py-1.5 text-right">{usd(slice.monthlyCost)}</td>
+                <td className="numeric py-1.5 text-right">{percent(slice.share)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {byOwner.length ? (
+          <>
+            <h3 className="mt-5 text-sm font-semibold">By team</h3>
+            <table className="mt-2 w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs uppercase tracking-wide text-[var(--ink-dim)]">
+                  <th scope="col" className="py-1 font-medium">Team or project</th>
+                  <th scope="col" className="py-1 text-right font-medium">Monthly</th>
+                  <th scope="col" className="py-1 text-right font-medium">Share</th>
+                </tr>
+              </thead>
+              <tbody>
+                {byOwner.map((slice) => (
+                  <tr key={slice.key} className="border-t border-[var(--line)]">
+                    <td className="py-1.5">{slice.label}</td>
+                    <td className="numeric py-1.5 text-right">{usd(slice.monthlyCost)}</td>
+                    <td className="numeric py-1.5 text-right">{percent(slice.share)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-2 text-xs text-[var(--ink-dim)]">
+              Shares are of the lines that carry a team label.
+            </p>
+          </>
+        ) : null}
+      </section>
 
       <section aria-labelledby="lines-heading" className="space-y-3">
         <h2 id="lines-heading" className="text-2xl font-semibold tracking-tight">

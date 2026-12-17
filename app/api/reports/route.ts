@@ -10,6 +10,7 @@ export const runtime = "nodejs";
 const workloadLineSchema = z.object({
   id: z.string().max(64),
   label: z.string().trim().min(1).max(80),
+  owner: z.string().trim().max(60).optional().or(z.literal("")),
   modelId: z.string().max(64),
   requestsPerMonth: z.number().finite().positive().max(500_000_000),
   inputTokens: z.number().finite().positive().max(2_000_000),
@@ -20,7 +21,10 @@ const workloadLineSchema = z.object({
   batchShare: z.number().min(0).max(1),
 });
 
-const bodySchema = z.object({ lines: z.array(workloadLineSchema).min(1).max(6) });
+const bodySchema = z.object({
+  lines: z.array(workloadLineSchema).min(1).max(6),
+  customersPerMonth: z.number().finite().positive().max(100_000_000).optional(),
+});
 
 export async function POST(request: Request) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
@@ -54,12 +58,20 @@ export async function POST(request: Request) {
   }
 
   try {
-    const report = computeReport(parsed.data.lines);
+    const lines = parsed.data.lines.map((line) => ({
+      ...line,
+      owner: line.owner || undefined,
+    }));
+    const report = computeReport(lines);
     // With a database the id is a short random string. Without one the workload
     // travels in the URL, so the share link still resolves after a cold start.
     const id = process.env.DATABASE_URL
-      ? await store.saveReport({ lines: parsed.data.lines, report })
-      : encodeWorkload(parsed.data.lines);
+      ? await store.saveReport({
+          lines,
+          report,
+          customersPerMonth: parsed.data.customersPerMonth,
+        })
+      : encodeWorkload(lines, parsed.data.customersPerMonth);
     return NextResponse.json({ id }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "unknown error";

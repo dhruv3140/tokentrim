@@ -34,6 +34,8 @@ import {
 export interface WorkloadLine {
   id: string;
   label: string;
+  /** Optional team or project this line belongs to. Drives the by-owner rollup. */
+  owner?: string;
   modelId: string;
   requestsPerMonth: number;
   inputTokens: number;

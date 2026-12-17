@@ -1,12 +1,13 @@
 # TESTS
 
-31 automated tests, all run with Vitest. Run everything with `npm test` (or `npx vitest run`).
+37 automated tests, all run with Vitest. Run everything with `npm test` (or `npx vitest run`).
 No network, no database and no API key are needed: the suite runs on pure functions.
 
 ```bash
-npm test          # all 31
+npm test          # all 37
 npx vitest run tests/engine.test.ts    # engine only
 npx vitest run tests/intake.test.ts    # intake only
+npx vitest run tests/breakdown.test.ts # rollups and unit costs only
 ```
 
 CI runs the same suite on every push to main (`.github/workflows/ci.yml`: `npm ci`, lint, type-check,
@@ -60,3 +61,14 @@ test, build).
 - The Postgres store. It is exercised by hand against the deployed instance; a container-backed
   integration test would need Docker in CI.
 - Lighthouse scores. Measured on the deployed URL, not asserted in CI.
+
+## tests/breakdown.test.ts — 6 tests on the rollups the interviews asked for
+
+| Test | Covers |
+| --- | --- |
+| rollupByModel › groups spend by current model and the shares add to 1 | three lines over two models become two slices, shares sum to 1, biggest spender first |
+| rollupByModel › sums to the baseline total | the per-model split adds back to the report's monthly baseline, so no spend goes missing |
+| rollupByOwner › skips lines with no owner and shares only the labelled spend | an unlabelled line is not silently attributed; team shares sum to 1 across labelled lines only |
+| rollupByOwner › returns nothing when no line has an owner | no empty table on the page |
+| unitCosts › computes cost per thousand requests from the baseline | spend per 1,000 requests is derived from the baseline, not invented |
+| unitCosts › returns null cost per customer when the count is missing, not zero | a missing customer count renders "not set", never $0.00 or a guessed number |
