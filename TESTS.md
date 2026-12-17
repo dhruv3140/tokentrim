@@ -1,0 +1,62 @@
+# TESTS
+
+31 automated tests, all run with Vitest. Run everything with `npm test` (or `npx vitest run`).
+No network, no database and no API key are needed: the suite runs on pure functions.
+
+```bash
+npm test          # all 31
+npx vitest run tests/engine.test.ts    # engine only
+npx vitest run tests/intake.test.ts    # intake only
+```
+
+CI runs the same suite on every push to main (`.github/workflows/ci.yml`: `npm ci`, lint, type-check,
+test, build).
+
+## tests/engine.test.ts — 16 tests on the cost engine
+
+| Test | Covers |
+| --- | --- |
+| baseline cost › prices a workload from published per-token rates | 100k requests at 1,000 in / 500 out on GPT-6.3 Astra must equal $2,800/month, and no lever may move when there is nothing to cache, batch or route |
+| baseline cost › still finds a cheaper model inside the frontier tier | "Must stay frontier" rules out a tier drop, not a cheaper frontier model: Astra must fall to Mistral Large 4 at tier 3 |
+| baseline cost › reports annual savings as twelve times the monthly figure | annual = 12 x monthly |
+| quality tiers › keeps frontier-tier models for 'must stay frontier' | a frontier requirement never recommends a tier-2 model for classification |
+| quality tiers › never recommends a more expensive model than the one in use | a small Luna workload stays on Luna even when the user asks for frontier, because nothing frontier is cheaper |
+| quality tiers › never recommends below the task floor even for 'cheapest that works' | code and agentic work floor at tier 2 whatever the user picks |
+| quality tiers › does not downgrade when the current model already wins | no phantom "saving" when the model in use is already the cheapest |
+| **levers do not double count › always splits the total saving exactly across the levers** | **the no-double-count proof: across 6 task types x 3 quality levels x 3 cache shares x 3 batch shares, baseline minus optimised equals the sum of the five levers to 6 decimal places, and every lever is non-negative** |
+| levers do not double count › prices caching on the model it recommends, not the model it replaces | caching saving equals the difference computed at the recommended model's own cache prices, and is strictly smaller than the naive "cache the old model too" number |
+| levers do not double count › does not count a routing saving when the recommendation is already the small model | routing contributes exactly zero when there is nothing smaller to route to |
+| individual levers › saves nothing on caching when traffic is too sparse to keep a 5-minute cache warm | 1,000 requests/month: caching changes the cost by nothing, and the line says why |
+| individual levers › applies the batch discount only to the share that can wait | 50% of traffic at 50% off is exactly a 25% saving on the interactive total, not 50% |
+| individual levers › routes a stated share of easy requests to a smaller model | the routed model is cheaper and the share matches the constant |
+| individual levers › takes the committed-capacity discount off what is left, last | committed = 20% of the pre-discount total = 25% of the final figure |
+| report level › adds lines up and flags an already-efficient setup | multi-line totals and the under-$50 verdict |
+| report level › flags a high-savings report for the Meterline call to action | the over-$1,000 verdict and the annual figure |
+
+## tests/intake.test.ts — 15 tests on intake and validation
+
+| Test | Covers |
+| --- | --- |
+| rule-based intake › splits the brief's example into two lines with the right volumes | "40k chats a month ... nightly job that tags 200k tickets" becomes 40,000/month chat plus 6,000,000/month classification with batch share |
+| rule-based intake › always produces payloads that pass the same schema the LLM must pass | the fallback cannot emit anything the validator would reject, across five awkward inputs including empty string |
+| rule-based intake › marks guessed fields as inferred | every field the parser guessed is listed on the line |
+| validating model output › accepts a well formed payload | the happy path |
+| validating model output › accepts JSON wrapped in a markdown fence | models that add ``` fences are still accepted |
+| validating model output › rejects prose instead of JSON | "Sure! Here are your lines." is rejected |
+| validating model output › rejects a model that is not in the price book | an invented model id cannot reach the engine |
+| validating model output › rejects out-of-range shares and missing fields | cacheableShare 1.4, a missing outputTokens, and an empty line array all fail |
+| validating model output › corrects a provider that disagrees with the model id | provider is derived from the model, with a warning |
+| intake orchestration › uses the model result when it validates | AI path wins when the output is good |
+| intake orchestration › falls back to rules when the model returns junk | fallback plus a user-visible notice |
+| intake orchestration › falls back to rules when the model times out | a 10ms timeout aborts and falls back |
+| intake orchestration › skips the model when the daily budget is spent | the provider is never called when the spend cap is hit |
+| intake orchestration › works with no provider configured at all | the no-key deployment path |
+| intake orchestration › caps the input length before it reaches the model | 1,700 characters in, 1,200 reach the model |
+
+## What is not covered by automated tests
+
+- The browser flows (form, localStorage persistence, lead form). Verified by hand in the deployed app and
+  by screenshot; a Playwright suite is the next step, not something I claimed.
+- The Postgres store. It is exercised by hand against the deployed instance; a container-backed
+  integration test would need Docker in CI.
+- Lighthouse scores. Measured on the deployed URL, not asserted in CI.
