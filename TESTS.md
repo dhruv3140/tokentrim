@@ -1,13 +1,14 @@
 # TESTS
 
-37 automated tests, all run with Vitest. Run everything with `npm test` (or `npx vitest run`).
+49 automated tests, all run with Vitest. Run everything with `npm test` (or `npx vitest run`).
 No network, no database and no API key are needed: the suite runs on pure functions.
 
 ```bash
-npm test          # all 37
+npm test          # all 49
 npx vitest run tests/engine.test.ts    # engine only
 npx vitest run tests/intake.test.ts    # intake only
 npx vitest run tests/breakdown.test.ts # rollups and unit costs only
+npx vitest run tests/csv.test.ts       # usage CSV import only
 ```
 
 CI runs the same suite on every push to main (`.github/workflows/ci.yml`: `npm ci`, lint, type-check,
@@ -72,3 +73,20 @@ test, build).
 | rollupByOwner › returns nothing when no line has an owner | no empty table on the page |
 | unitCosts › computes cost per thousand requests from the baseline | spend per 1,000 requests is derived from the baseline, not invented |
 | unitCosts › returns null cost per customer when the count is missing, not zero | a missing customer count renders "not set", never $0.00 or a guessed number |
+
+## tests/csv.test.ts — 12 tests on the usage import
+
+| Test | Covers |
+| --- | --- |
+| resolveModelId › matches the display name, the id, and provider prefixes | `GPT-6.3 Astra`, `openai/gpt-6.3-astra` and `models/gemini-3.8-flash` all resolve |
+| resolveModelId › keeps a versioned snapshot on its family id | `gpt-6.3-astra-2026-01-15` prices as Astra |
+| resolveModelId › returns null for a model the price book does not price | no nearest-match guessing |
+| parseUsageCsv › imports a normal export | three rows become two lines with the right request counts |
+| parseUsageCsv › averages per-request tokens across rows of the same model | a weighted average, not the last row |
+| parseUsageCsv › refuses a file without token columns instead of inventing them | the biggest input to the calculation is never guessed |
+| parseUsageCsv › refuses a file with no model or request column | the error names the column it needs |
+| parseUsageCsv › skips unpriced models and names them | partial import, with the skipped names in the notes |
+| parseUsageCsv › fails cleanly when nothing in the file is priced | no empty report |
+| parseUsageCsv › groups by team when the export has a team column | owner labels feed the team rollup |
+| parseUsageCsv › caps the lines it returns and says what it left out | 10 buckets at a cap of 8, with the dropped share reported |
+| parseUsageCsv › reads semicolon files and quoted values | European exports and a team name containing a comma |

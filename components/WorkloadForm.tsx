@@ -13,9 +13,12 @@ import {
   type TaskType,
 } from "@/lib/pricing";
 import type { WorkloadLine } from "@/lib/engine";
+import { parseUsageCsv } from "@/lib/csv";
 import { emptyLine, exampleLines } from "@/lib/defaults";
 
 const STORAGE_KEY = "tokentrim.form.v1";
+/** Kept in step with the API's zod limit and the URL codec. */
+const MAX_LINES = 8;
 const PROVIDERS = Object.keys(PROVIDER_LABELS) as ProviderId[];
 
 type Notice = { tone: "info" | "warn" | "error"; text: string } | null;
@@ -66,7 +69,7 @@ export default function WorkloadForm() {
 
   function addLine() {
     setLines((current) =>
-      current.length >= 6 ? current : [...current, emptyLine(`line-${Date.now().toString(36)}`)],
+      current.length >= MAX_LINES ? current : [...current, emptyLine(`line-${Date.now().toString(36)}`)],
     );
   }
 
@@ -129,6 +132,30 @@ export default function WorkloadForm() {
       setNotice({ tone: "error", text: "Network error. The manual form below still works." });
     } finally {
       setIntakeBusy(false);
+    }
+  }
+
+  async function importCsv(file: File) {
+    try {
+      const text = await file.text();
+      const result = parseUsageCsv(text, MAX_LINES);
+      if (!result.ok) {
+        setNotice({ tone: "error", text: result.error ?? "That file could not be read." });
+        return;
+      }
+      setLines(
+        result.lines.map((line) => {
+          const { sourceModel: _sourceModel, ...rest } = line;
+          return rest;
+        }),
+      );
+      setInferred({});
+      setNotice({
+        tone: result.unmatchedModels.length || result.dropped ? "warn" : "info",
+        text: `Read ${result.rowCount} rows into ${result.lines.length} ${result.lines.length === 1 ? "line" : "lines"}. ${result.notes.join(" ")}`,
+      });
+    } catch {
+      setNotice({ tone: "error", text: "That file could not be read." });
     }
   }
 
@@ -195,8 +222,30 @@ export default function WorkloadForm() {
           >
             Load example
           </button>
+          <label className="btn cursor-pointer" htmlFor="usage-csv">
+            Import a usage CSV
+          </label>
+          <input
+            id="usage-csv"
+            type="file"
+            accept=".csv,text/csv,text/plain"
+            className="sr-only"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void importCsv(file);
+              event.target.value = "";
+            }}
+          />
           <span className="text-xs text-[var(--ink-dim)]">No login. Nothing saved until you ask.</span>
         </div>
+        <p className="mt-2 text-xs text-[var(--ink-dim)]">
+          The CSV needs a model column, a requests column, and per-request input_tokens and
+          output_tokens. A team or project column becomes the team rollup.{" "}
+          <a className="underline" href="/usage-sample.csv" download>
+            Sample file
+          </a>
+          .
+        </p>
       </section>
 
       <div aria-live="polite" ref={liveRegion}>
@@ -445,7 +494,7 @@ export default function WorkloadForm() {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className="btn" onClick={addLine} disabled={lines.length >= 6}>
+        <button type="button" className="btn" onClick={addLine} disabled={lines.length >= MAX_LINES}>
           Add another line
         </button>
         <button type="submit" className="btn btn-primary" disabled={busy}>

@@ -1,0 +1,6 @@
+model,team,requests,input_tokens,output_tokens
+GPT-6.3 Astra,Support,40000,2400,250
+GPT-6.2 Sol,Support,120000,1800,200
+Gemini 3.8 Flash,Search,900000,700,40
+Claude Fable 5.2,Research,15000,4000,600
+gpt-6.3-astra-2026-01-15,Billing,8000,1200,150

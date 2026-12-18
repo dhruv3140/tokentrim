@@ -47,3 +47,26 @@ them new on the rollups.
 **Tomorrow:** Start the day-3 commit (accessibility pass on the report page, and the "top three options"
 table on mobile), then the day-4 work: a usage-CSV import for the bonus, and tightening the intake prompt
 with the failure cases found in testing.
+
+## Day 3 — 2026-12-18
+**Hours worked:** 1.5 (agent-assisted; see RETRO.md question 4)
+**Shipped today:** Usage-CSV import. A visitor can now upload the export they already have from their
+provider instead of retyping numbers into the form: `lib/csv.ts` reads comma, semicolon and tab files,
+matches model names (including `openai/gpt-6.3-astra` and versioned snapshots like
+`gpt-6.3-astra-2026-01-15`) against the price book, groups rows by model and team, averages the
+per-request token counts, and fills the form. A team or project column becomes the team rollup added
+yesterday, so an upload lands on a report that already answers the interviews. 12 new tests, 49 in total.
+The form's line cap moved from 6 to 8 to fit a real export, and `public/usage-sample.csv` gives a file to
+try it with.
+**Learned:** The hard part of an import is deciding what not to do. Exports disagree on header names
+(`prompt_tokens` against `input_tokens`, `calls` against `requests`) and on whether a token column is per
+request or a total. I accepted the synonyms, assumed per request, and said so on the page. Two cases I
+refused rather than guessed: a file with no token columns is rejected with a message naming the columns it
+needs, because pricing it would mean inventing the biggest input to the calculation, and a model the price
+book does not cover is skipped by name rather than matched to something close. When an export holds more
+lines than the form does, the page says how many were left out and what share of requests they carry.
+**Stuck on:** Nothing blocking. The one thing I could not settle from the data: a provider that reports
+only a monthly token total, with no request count, cannot be converted into this model without a guess at
+average request size, so those files are rejected too.
+**Tomorrow:** The accessibility and mobile pass on the report page (heading order, the two new tables at
+320px, focus rings), then the intake prompt tightened against the failure cases in the test file.

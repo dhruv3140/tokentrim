@@ -43,7 +43,7 @@ export function decodeWorkload(id: string): EncodedReport | null {
   try {
     const parsed = JSON.parse(fromBase64Url(id.slice(PREFIX.length))) as EncodedReport | WorkloadLine[];
     const payload: EncodedReport = Array.isArray(parsed) ? { lines: parsed } : parsed;
-    if (!Array.isArray(payload.lines) || payload.lines.length === 0 || payload.lines.length > 6) {
+    if (!Array.isArray(payload.lines) || payload.lines.length === 0 || payload.lines.length > 8) {
       return null;
     }
     return payload;

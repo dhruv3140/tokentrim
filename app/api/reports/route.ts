@@ -22,7 +22,7 @@ const workloadLineSchema = z.object({
 });
 
 const bodySchema = z.object({
-  lines: z.array(workloadLineSchema).min(1).max(6),
+  lines: z.array(workloadLineSchema).min(1).max(8),
   customersPerMonth: z.number().finite().positive().max(100_000_000).optional(),
 });
 

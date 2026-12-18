@@ -17,6 +17,12 @@ optimizer that doubles as a lead-generation tool for committed API capacity).
 load the example workload, press "Show my savings", land on the report, scroll through the lever chart and
 the lead form.
 
+**Usage import:** "Import a usage CSV" on the home page reads an export you already have. It needs a model
+column, a requests column, and per-request `input_tokens` and `output_tokens`; a `team` or `project` column
+becomes the team rollup. Try `public/usage-sample.csv`. A file with no token columns is refused with a
+message naming the columns it needs, and a model with no published price is skipped by name rather than
+matched to something close.
+
 Lighthouse mobile on the deployed URL (Chrome, simulated mobile throttling): home **98 / 100 / 96**, report
 page **98 / 93 / 96** for performance, accessibility and best practices. The report-page numbers were measured
 before the spend-by-model, spend-by-team and cost-per-customer sections were added on 17 Dec; the home page is
