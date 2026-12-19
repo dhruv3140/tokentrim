@@ -83,6 +83,9 @@ focus. Focus rings, the skip link and text contrast were already in place and we
 equalled the viewport, so the obvious check said the layout was fine, while the table inside its own
 scroll container was pushing the cost column off-screen. What found it was listing every element wider than
 the viewport and reading the text inside it. A page can fit and still hide the number the reader came for.
+Also fixed while checking the tables at 320px: the share column rounded each row on its own and printed
+38 + 25 + 20 + 18, which reads as 101%. Shares now use largest-remainder rounding so each table adds to
+exactly 100, with three tests.
 **Stuck on:** Nothing. The one judgement call: the options table is core content, not a supplemental
 dataset, so horizontal scrolling was the wrong answer for it even though the guidance allows that for wide
 tables. Stacking costs vertical space and is the right trade here.
