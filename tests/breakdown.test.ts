@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeReport, type WorkloadLine } from "../lib/engine";
-import { rollupByModel, rollupByOwner, unitCosts } from "../lib/breakdown";
+import { percentShares, rollupByModel, rollupByOwner, unitCosts } from "../lib/breakdown";
 
 function line(overrides: Partial<WorkloadLine> = {}): WorkloadLine {
   return {
@@ -77,5 +77,35 @@ describe("unitCosts", () => {
     expect(unitCosts(report).costPerCustomer).toBeNull();
     expect(unitCosts(report, 0).costPerCustomer).toBeNull();
     expect(unitCosts(report, 500).costPerCustomer).toBeCloseTo(report.baselineMonthly / 500, 6);
+  });
+});
+
+describe("percentShares", () => {
+  it("adds to exactly 100 instead of 101", () => {
+    const slices = [0.375, 0.25, 0.2, 0.18].map((share, index) => ({
+      key: `k${index}`,
+      label: `k${index}`,
+      monthlyCost: share * 100,
+      share,
+      lines: 1,
+    }));
+    const shares = percentShares(slices);
+    expect(shares.reduce((a, b) => a + b, 0)).toBe(100);
+    expect(shares.every((value) => Number.isInteger(value))).toBe(true);
+  });
+
+  it("gives the extra point to the largest remainder", () => {
+    const slices = [0.34, 0.33, 0.33].map((share, index) => ({
+      key: `k${index}`,
+      label: `k${index}`,
+      monthlyCost: share,
+      share,
+      lines: 1,
+    }));
+    expect(percentShares(slices).reduce((a, b) => a + b, 0)).toBe(100);
+  });
+
+  it("returns nothing for no slices", () => {
+    expect(percentShares([])).toEqual([]);
   });
 });

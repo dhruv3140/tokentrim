@@ -73,3 +73,26 @@ export function unitCosts(report: Report, customersPerMonth?: number): UnitCosts
     requestsPerMonth,
   };
 }
+
+/**
+ * Whole-number shares that add to exactly 100, using the largest-remainder
+ * method. Rounding each share on its own can print 38 + 25 + 20 + 18 = 101,
+ * which reads as a mistake even when every underlying figure is right.
+ */
+export function percentShares(slices: SpendSlice[]): number[] {
+  if (!slices.length) return [];
+  const raw = slices.map((slice) => Math.max(0, slice.share) * 100);
+  const total = raw.reduce((sum, value) => sum + value, 0);
+  if (total <= 0) return slices.map(() => 0);
+  const scaled = raw.map((value) => (value / total) * 100);
+  const floors = scaled.map(Math.floor);
+  let remainder = 100 - floors.reduce((sum, value) => sum + value, 0);
+  const order = scaled
+    .map((value, index) => ({ index, fraction: value - Math.floor(value) }))
+    .sort((a, b) => b.fraction - a.fraction);
+  for (let i = 0; i < order.length && remainder > 0; i += 1) {
+    floors[order[i].index] += 1;
+    remainder -= 1;
+  }
+  return floors;
+}

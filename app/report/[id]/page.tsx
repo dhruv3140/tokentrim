@@ -8,7 +8,7 @@ import { decodeWorkload } from "@/lib/report-codec";
 import { computeReport } from "@/lib/engine";
 import { usd, compact, percent } from "@/lib/format";
 import { QUALITY_LABELS, TASK_LABELS } from "@/lib/pricing";
-import { rollupByModel, rollupByOwner, unitCosts } from "@/lib/breakdown";
+import { percentShares, rollupByModel, rollupByOwner, unitCosts } from "@/lib/breakdown";
 
 export const dynamic = "force-dynamic";
 
@@ -64,7 +64,9 @@ export default async function ReportPage({ params }: Params) {
   const savingShare =
     report.baselineMonthly > 0 ? report.monthlySavings / report.baselineMonthly : 0;
   const byModel = rollupByModel(report);
+  const byModelShares = percentShares(byModel);
   const byOwner = rollupByOwner(report);
+  const byOwnerShares = percentShares(byOwner);
   const unit = unitCosts(report, stored.customersPerMonth);
   const exact = (value: number) =>
     value < 1 ? `$${value.toFixed(3)}` : `$${value.toFixed(2)}`;
@@ -182,11 +184,11 @@ export default async function ReportPage({ params }: Params) {
             </tr>
           </thead>
           <tbody>
-            {byModel.map((slice) => (
+            {byModel.map((slice, index) => (
               <tr key={slice.key} className="border-t border-[var(--line)]">
                 <td className="py-1.5">{slice.label}</td>
                 <td className="numeric py-1.5 text-right">{usd(slice.monthlyCost)}</td>
-                <td className="numeric py-1.5 text-right">{percent(slice.share)}</td>
+                <td className="numeric py-1.5 text-right">{byModelShares[index]}%</td>
               </tr>
             ))}
           </tbody>
@@ -206,11 +208,11 @@ export default async function ReportPage({ params }: Params) {
                 </tr>
               </thead>
               <tbody>
-                {byOwner.map((slice) => (
+                {byOwner.map((slice, index) => (
                   <tr key={slice.key} className="border-t border-[var(--line)]">
                     <td className="py-1.5">{slice.label}</td>
                     <td className="numeric py-1.5 text-right">{usd(slice.monthlyCost)}</td>
-                    <td className="numeric py-1.5 text-right">{percent(slice.share)}</td>
+                    <td className="numeric py-1.5 text-right">{byOwnerShares[index]}%</td>
                   </tr>
                 ))}
               </tbody>

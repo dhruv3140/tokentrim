@@ -1,10 +1,10 @@
 # TESTS
 
-49 automated tests, all run with Vitest. Run everything with `npm test` (or `npx vitest run`).
+52 automated tests, all run with Vitest. Run everything with `npm test` (or `npx vitest run`).
 No network, no database and no API key are needed: the suite runs on pure functions.
 
 ```bash
-npm test          # all 49
+npm test          # all 52
 npx vitest run tests/engine.test.ts    # engine only
 npx vitest run tests/intake.test.ts    # intake only
 npx vitest run tests/breakdown.test.ts # rollups and unit costs only
@@ -63,7 +63,7 @@ test, build).
   integration test would need Docker in CI.
 - Lighthouse scores. Measured on the deployed URL, not asserted in CI.
 
-## tests/breakdown.test.ts — 6 tests on the rollups the interviews asked for
+## tests/breakdown.test.ts — 9 tests on the rollups the interviews asked for
 
 | Test | Covers |
 | --- | --- |
@@ -90,3 +90,7 @@ test, build).
 | parseUsageCsv › groups by team when the export has a team column | owner labels feed the team rollup |
 | parseUsageCsv › caps the lines it returns and says what it left out | 10 buckets at a cap of 8, with the dropped share reported |
 | parseUsageCsv › reads semicolon files and quoted values | European exports and a team name containing a comma |
+
+| percentShares › adds to exactly 100 instead of 101 | shares of 37.5, 25, 20 and 18 print as four whole numbers that add to 100 |
+| percentShares › gives the extra point to the largest remainder | three near-equal thirds still add to 100 |
+| percentShares › returns nothing for no slices | no empty table rows |
