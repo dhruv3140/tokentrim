@@ -222,20 +222,20 @@ export default function WorkloadForm() {
           >
             Load example
           </button>
-          <label className="btn cursor-pointer" htmlFor="usage-csv">
+          <label className="btn cursor-pointer">
             Import a usage CSV
+            <input
+              id="usage-csv"
+              type="file"
+              accept=".csv,text/csv,text/plain"
+              className="sr-only"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) void importCsv(file);
+                event.target.value = "";
+              }}
+            />
           </label>
-          <input
-            id="usage-csv"
-            type="file"
-            accept=".csv,text/csv,text/plain"
-            className="sr-only"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) void importCsv(file);
-              event.target.value = "";
-            }}
-          />
           <span className="text-xs text-[var(--ink-dim)]">No login. Nothing saved until you ask.</span>
         </div>
         <p className="mt-2 text-xs text-[var(--ink-dim)]">

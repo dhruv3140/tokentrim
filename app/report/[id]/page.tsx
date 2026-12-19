@@ -173,6 +173,7 @@ export default async function ReportPage({ params }: Params) {
           Monthly spend by model, at today&apos;s published prices.
         </p>
         <table className="mt-3 w-full text-sm">
+          <caption className="sr-only">Monthly spend by model, with each model&apos;s share of the bill</caption>
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide text-[var(--ink-dim)]">
               <th scope="col" className="py-1 font-medium">Model</th>
@@ -194,6 +195,9 @@ export default async function ReportPage({ params }: Params) {
           <>
             <h3 className="mt-5 text-sm font-semibold">By team</h3>
             <table className="mt-2 w-full text-sm">
+              <caption className="sr-only">
+                Monthly spend by team or project, across the lines that carry a team label
+              </caption>
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wide text-[var(--ink-dim)]">
                   <th scope="col" className="py-1 font-medium">Team or project</th>
@@ -265,7 +269,28 @@ export default async function ReportPage({ params }: Params) {
                 : `${line.recommendedModel.name} clears the same quality bar for ${TASK_LABELS[line.line.taskType].toLowerCase()} at ${usd(line.optimisedMonthly)}/mo once every lever is applied, against ${usd(line.baselineMonthly)}/mo today.`}
             </p>
 
-            <div className="mt-4 overflow-x-auto">
+            <ul className="mt-4 space-y-2 sm:hidden">
+              {line.options.map((option) => (
+                <li
+                  key={option.model.id}
+                  className="rounded-lg border border-[var(--line)] p-3"
+                >
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-sm font-semibold">
+                      {option.model.name}
+                      {option.isCurrent ? " (yours)" : ""}
+                    </span>
+                    <span className="numeric text-sm font-semibold">{usd(option.monthlyCost)}/mo</span>
+                  </div>
+                  <p className="mt-1 text-xs text-[var(--ink-dim)]">
+                    {option.tier === 3 ? "Frontier" : option.tier === 2 ? "Mid" : "Small"} tier.{" "}
+                    {option.tradeoff}
+                  </p>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-4 hidden overflow-x-auto sm:block">
               <table className="w-full min-w-[36rem] text-sm">
                 <caption className="sr-only">
                   Top model options for {line.line.label}, by monthly cost after caching and batch
@@ -314,7 +339,10 @@ export default async function ReportPage({ params }: Params) {
 
       <LeverChart levers={report.levers} />
 
-      <section id="talk" className="grid items-start gap-3 sm:grid-cols-2">
+      <section id="talk" aria-labelledby="talk-heading" className="grid items-start gap-3 sm:grid-cols-2">
+        <h2 id="talk-heading" className="sr-only">
+          Next steps
+        </h2>
         <LeadForm
           reportId={stored.id}
           intent={report.verdict === "already-efficient" ? "price-alerts" : "report"}

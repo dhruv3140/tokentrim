@@ -15,7 +15,7 @@ export default function LeverChart({ levers }: { levers: LeverBreakdown }) {
 
   return (
     <div className="card p-4 sm:p-5">
-      <h3 className="text-base font-semibold">Where the money comes from</h3>
+      <h2 className="text-base font-semibold">Where the money comes from</h2>
       <p className="mt-1 text-sm text-[var(--ink-dim)]">
         Each lever is measured after the one above it, so these bars add up to your total saving and
         nothing is counted twice.

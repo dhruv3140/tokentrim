@@ -70,3 +70,21 @@ only a monthly token total, with no request count, cannot be converted into this
 average request size, so those files are rejected too.
 **Tomorrow:** The accessibility and mobile pass on the report page (heading order, the two new tables at
 320px, focus rings), then the intake prompt tightened against the failure cases in the test file.
+
+## Day 4 — 2026-12-19
+**Hours worked:** 1
+**Shipped today:** The mobile and accessibility pass on the report page. The top-three model table is
+gone below 640px, replaced by stacked cards that keep the model, its monthly cost and the trade-off
+together; the four-column table stays for wider screens. The two rollup tables gained captions, the lever
+chart's heading moved from h3 to h2 so it no longer skips a level, the forms grid got a labelled section so
+its h3s have a parent, and the CSV import control now shows a focus ring when the hidden file input takes
+focus. Focus rings, the skip link and text contrast were already in place and were left alone.
+**Learned:** The measurement that mattered was not the one I expected. At 320px the page's scrollWidth
+equalled the viewport, so the obvious check said the layout was fine, while the table inside its own
+scroll container was pushing the cost column off-screen. What found it was listing every element wider than
+the viewport and reading the text inside it. A page can fit and still hide the number the reader came for.
+**Stuck on:** Nothing. The one judgement call: the options table is core content, not a supplemental
+dataset, so horizontal scrolling was the wrong answer for it even though the guidance allows that for wide
+tables. Stacking costs vertical space and is the right trade here.
+**Tomorrow:** Tighten the intake prompt against the failure cases in `tests/intake.test.ts`, then the
+embeddable badge or the price-change signup, whichever fits the remaining time before the 21st.
