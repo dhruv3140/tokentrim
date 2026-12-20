@@ -1,10 +1,10 @@
 # TESTS
 
-52 automated tests, all run with Vitest. Run everything with `npm test` (or `npx vitest run`).
+58 automated tests, all run with Vitest. Run everything with `npm test` (or `npx vitest run`).
 No network, no database and no API key are needed: the suite runs on pure functions.
 
 ```bash
-npm test          # all 52
+npm test          # all 58
 npx vitest run tests/engine.test.ts    # engine only
 npx vitest run tests/intake.test.ts    # intake only
 npx vitest run tests/breakdown.test.ts # rollups and unit costs only
@@ -94,3 +94,14 @@ test, build).
 | percentShares › adds to exactly 100 instead of 101 | shares of 37.5, 25, 20 and 18 print as four whole numbers that add to 100 |
 | percentShares › gives the extra point to the largest remainder | three near-equal thirds still add to 100 |
 | percentShares › returns nothing for no slices | no empty table rows |
+
+Six of the intake tests cover the prompt and the parser agreeing with the code:
+
+| Test | Covers |
+| --- | --- |
+| the intake prompt stays honest › lists every model in the price book | adding a model without updating the prompt fails the suite |
+| the intake prompt stays honest › states every conversion the rule-based parser performs | x30, x4.33, /12, lakh and crore all appear |
+| the intake prompt stays honest › gives the same token starting points the rules use | the prompt's per-task values are generated from `DEFAULT_TOKENS` |
+| the intake prompt stays honest › tells the model not to do the arithmetic | prices and savings stay with the engine |
+| the intake prompt stays honest › treats an empty answer as a valid one, not a broken payload | `{"lines": []}` becomes `no-lines`, and the user reads "could not find a workload" |
+| Indian numbering in the rule-based parser › reads lakh and crore as the user would | 2 lakh = 200,000, 1 crore = 10,000,000 |

@@ -61,6 +61,12 @@ export async function extractWorkload(
     const raw = await provider.extract(trimmed, controller.signal);
     const parsed = parseIntakeJSON(raw);
     if (!parsed.ok) {
+      if (parsed.error === "no-lines") {
+        return ruleBased(
+          "The AI intake could not find a workload in that description, so we parsed it with rules instead.",
+          provider.name,
+        );
+      }
       return ruleBased(
         `The AI intake returned something we could not use (${parsed.error}), so we parsed your description with rules instead.`,
         provider.name,

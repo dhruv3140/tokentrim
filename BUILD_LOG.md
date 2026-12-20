@@ -91,3 +91,26 @@ dataset, so horizontal scrolling was the wrong answer for it even though the gui
 tables. Stacking costs vertical space and is the right trade here.
 **Tomorrow:** Tighten the intake prompt against the failure cases in `tests/intake.test.ts`, then the
 embeddable badge or the price-change signup, whichever fits the remaining time before the 21st.
+
+## Day 5 — 2026-12-20
+**Hours worked:** 1
+**Shipped today:** The intake prompt, rewritten around the failure cases the tests already carried, and the
+two code bugs those cases exposed. The prompt now states every unit conversion with its expected answer
+(per day x30, per week x4.33, per year /12, and k, M, lakh, crore), gives the per-task token starting points
+from the same table the rule-based parser uses, tells the model to split workloads by traffic pattern
+rather than by topic, maps older model names onto the current price book explicitly, and says the provider
+must match the model id. The rule-based parser learned lakh and crore, which matters for the people this is
+written for. And an empty answer from the model is now its own outcome (`no-lines`) instead of a schema
+failure, so the user reads "could not find a workload" rather than a validation error. 58 tests, six new,
+three of which pin the prompt to the code: every model id appears, every conversion appears, every token
+default matches.
+**Learned:** The prompt was telling the model to return `{"lines": []}` for a description with no workload,
+while the validator rejected an empty array as malformed. So the instruction and the code disagreed, and
+the branch written to handle the empty case could never run. A test that reads the prompt back and compares
+it with the price book and the token table is what makes that kind of drift visible; prose that describes
+code has to be checked against the code.
+**Stuck on:** No provider key is configured, so the prompt itself remains unexercised against a real model.
+I can prove it is consistent with the code and that the orchestration, validation and fallback paths work
+against a stub, and that is all I will claim.
+**Tomorrow:** The pre-submission pass: rotate the Resend key, verify the live URL, the video, the root
+files and CI, then report ready or missing.

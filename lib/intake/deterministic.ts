@@ -45,7 +45,7 @@ const QUALITY_HINTS: Array<[RegExp, QualityRequirement]> = [
   [/good enough|fine\b|doesn'?t matter|any decent/i, "good_enough"],
 ];
 
-const DEFAULT_TOKENS: Record<TaskType, { input: number; output: number }> = {
+export const DEFAULT_TOKENS: Record<TaskType, { input: number; output: number }> = {
   chat: { input: 900, output: 250 },
   classification: { input: 700, output: 25 },
   summarisation: { input: 4000, output: 300 },
@@ -70,6 +70,9 @@ function parseMagnitude(raw: string, suffix?: string): number {
   const s = (suffix ?? "").toLowerCase();
   if (s === "k" || s === "thousand") return value * 1_000;
   if (s === "m" || s === "million") return value * 1_000_000;
+  // Indian numbering, because the people describing these workloads use it.
+  if (s === "lakh" || s === "lakhs" || s === "lac" || s === "lacs") return value * 100_000;
+  if (s === "crore" || s === "crores" || s === "cr") return value * 10_000_000;
   return value;
 }
 
@@ -81,7 +84,7 @@ function splitSegments(text: string): string[] {
 }
 
 function detectVolume(segment: string): { requestsPerMonth: number; found: boolean } {
-  const re = /(\d[\d,]*(?:\.\d+)?)\s*(k|m|thousand|million)?/gi;
+  const re = /(\d[\d,]*(?:\.\d+)?)\s*(crores?|crore|lakhs?|lakh|lacs?|lac|thousand|million|k|m|cr)?/gi;
   let match: RegExpExecArray | null;
   let best: { base: number; after: string; distance: number } | null = null;
 

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { deterministicIntake } from "../lib/intake/deterministic";
 import { parseIntakeJSON, validateIntakePayload } from "../lib/intake/schema";
+import { INTAKE_SYSTEM_PROMPT } from "../lib/intake/llm";
+import { DEFAULT_TOKENS } from "../lib/intake/deterministic";
+import { MODELS, TASK_TYPES } from "../lib/pricing";
 import { MAX_INTAKE_CHARS, extractWorkload } from "../lib/intake";
 import type { IntakeProvider } from "../lib/intake/llm";
 
@@ -167,5 +170,50 @@ describe("intake orchestration", () => {
     };
     await extractWorkload("x".repeat(MAX_INTAKE_CHARS + 500), { provider: spy });
     expect(seen.length).toBe(MAX_INTAKE_CHARS);
+  });
+});
+
+describe("the intake prompt stays honest", () => {
+  it("lists every model in the price book", () => {
+    for (const model of MODELS) {
+      expect(INTAKE_SYSTEM_PROMPT).toContain(model.id);
+    }
+  });
+
+  it("states every conversion the rule-based parser performs", () => {
+    for (const fragment of ["x30", "x4.33", "/12", "lakh", "crore"]) {
+      expect(INTAKE_SYSTEM_PROMPT).toContain(fragment);
+    }
+  });
+
+  it("gives the same token starting points the rules use", () => {
+    for (const task of TASK_TYPES) {
+      const { input, output } = DEFAULT_TOKENS[task];
+      expect(INTAKE_SYSTEM_PROMPT).toContain(`${task} ${input} / ${output}`);
+    }
+  });
+
+  it("tells the model not to do the arithmetic", () => {
+    expect(INTAKE_SYSTEM_PROMPT).toMatch(/Do not calculate prices or savings/i);
+  });
+
+  it("treats an empty answer as a valid one, not a broken payload", async () => {
+    const empty = parseIntakeJSON(JSON.stringify({ lines: [] }));
+    expect(empty.ok).toBe(false);
+    if (!empty.ok) expect(empty.error).toBe("no-lines");
+    const outcome = await extractWorkload("hello there", {
+      provider: providerReturning(JSON.stringify({ lines: [] })),
+    });
+    expect(outcome.source).toBe("rule-based");
+    expect(outcome.notice).toMatch(/could not find a workload/i);
+  });
+});
+
+describe("Indian numbering in the rule-based parser", () => {
+  it("reads lakh and crore as the user would", () => {
+    const lakh = deterministicIntake("2 lakh support chats a month");
+    expect(lakh[0].requestsPerMonth).toBe(200000);
+    const crore = deterministicIntake("1 crore classification requests a month");
+    expect(crore[0].requestsPerMonth).toBe(10000000);
   });
 });

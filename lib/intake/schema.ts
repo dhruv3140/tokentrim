@@ -59,6 +59,12 @@ function stripFences(raw: string): string {
  * error string the UI can show next to the manual form.
  */
 export function validateIntakePayload(raw: unknown): ValidationResult {
+  // "There is no workload in this text" is a valid answer from the model, not a
+  // malformed payload, so it gets its own code instead of a schema error.
+  const maybeLines = (raw as { lines?: unknown } | null)?.lines;
+  if (Array.isArray(maybeLines) && maybeLines.length === 0) {
+    return { ok: false, error: "no-lines" };
+  }
   const parsed = intakePayloadSchema.safeParse(raw);
   if (!parsed.success) {
     const first = parsed.error.issues[0];
