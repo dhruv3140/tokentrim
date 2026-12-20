@@ -12,6 +12,7 @@ const NOUNS =
 
 const PERIOD_DAILY = /(nightly|daily|every night|every day|per day|a day|\/day|each night)/i;
 const PERIOD_WEEKLY = /(weekly|per week|a week|\/week|each week)/i;
+const PERIOD_MONTHLY = /(per month|a month|\/month|monthly|each month)/i;
 
 const TASK_HINTS: Array<[RegExp, TaskType]> = [
   [/agent|multi[- ]step|tool[- ]call|workflow|orchestrat/i, "agentic"],
@@ -103,6 +104,10 @@ function detectVolume(segment: string): { requestsPerMonth: number; found: boole
 
   if (!best) return { requestsPerMonth: 10_000, found: false };
   const scope = best.after + " " + segment;
+  // An explicit "a month" wins over a stray "nightly": the volume is monthly and
+  // the job timing describes when it runs, not how many times. Without this,
+  // "1 crore requests a month, nightly" multiplies by 30 and overstates by 30x.
+  if (PERIOD_MONTHLY.test(scope)) return { requestsPerMonth: Math.round(best.base), found: true };
   if (PERIOD_DAILY.test(scope)) return { requestsPerMonth: Math.round(best.base * 30), found: true };
   if (PERIOD_WEEKLY.test(scope)) return { requestsPerMonth: Math.round((best.base * 52) / 12), found: true };
   return { requestsPerMonth: Math.round(best.base), found: true };

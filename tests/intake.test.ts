@@ -217,3 +217,15 @@ describe("Indian numbering in the rule-based parser", () => {
     expect(crore[0].requestsPerMonth).toBe(10000000);
   });
 });
+
+describe("period precedence", () => {
+  it("lets an explicit month beat a job-timing word", () => {
+    const [line] = deterministicIntake("1 crore classification requests a month, nightly");
+    expect(line.requestsPerMonth).toBe(10_000_000);
+  });
+
+  it("still multiplies a nightly volume that names no month", () => {
+    const [line] = deterministicIntake("200k tickets nightly");
+    expect(line.requestsPerMonth).toBe(6_000_000);
+  });
+});
