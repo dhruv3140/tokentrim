@@ -74,7 +74,7 @@ test, build).
 | unitCosts › computes cost per thousand requests from the baseline | spend per 1,000 requests is derived from the baseline, not invented |
 | unitCosts › returns null cost per customer when the count is missing, not zero | a missing customer count renders "not set", never $0.00 or a guessed number |
 
-## tests/csv.test.ts — 12 tests on the usage import
+## tests/csv.test.ts — 17 tests on the usage import
 
 | Test | Covers |
 | --- | --- |
@@ -105,3 +105,9 @@ Six of the intake tests cover the prompt and the parser agreeing with the code:
 | the intake prompt stays honest › tells the model not to do the arithmetic | prices and savings stay with the engine |
 | the intake prompt stays honest › treats an empty answer as a valid one, not a broken payload | `{"lines": []}` becomes `no-lines`, and the user reads "could not find a workload" |
 | Indian numbering in the rule-based parser › reads lakh and crore as the user would | 2 lakh = 200,000, 1 crore = 10,000,000 |
+
+| monthly token totals › divides a totals column by the row's request count | 2,000,000 total input over 1,000 requests becomes 2,000 per request |
+| monthly token totals › prefers per-request columns when a file carries both shapes | a stray totals column cannot override real per-request counts |
+| monthly token totals › still refuses a file with neither shape | the error names both accepted column shapes |
+| monthly token totals › reads a file with a byte order mark, CRLF endings and thousands separators | an Excel export imports unchanged |
+| monthly token totals › skips a row whose request count is zero instead of dividing by it | no Infinity or NaN reaches the form |

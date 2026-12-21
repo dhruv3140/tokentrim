@@ -115,3 +115,55 @@ describe("parseUsageCsv", () => {
     expect(result.lines[0].owner).toBe("Support, EU");
   });
 });
+
+describe("monthly token totals", () => {
+  it("divides a totals column by the row's request count", () => {
+    const result = parseUsageCsv(
+      [
+        "model,requests,total_input_tokens,total_output_tokens",
+        "GPT-6.3 Astra,1000,2000000,400000",
+      ].join("\n"),
+    );
+    expect(result.ok).toBe(true);
+    expect(result.lines[0].inputTokens).toBe(2000);
+    expect(result.lines[0].outputTokens).toBe(400);
+    expect(result.notes.join(" ")).toMatch(/monthly token totals/i);
+  });
+
+  it("prefers per-request columns when a file carries both shapes", () => {
+    const result = parseUsageCsv(
+      [
+        "model,requests,input_tokens,output_tokens,total_input_tokens,total_output_tokens",
+        "GPT-6.3 Astra,1000,1500,250,99999999,99999999",
+      ].join("\n"),
+    );
+    expect(result.lines[0].inputTokens).toBe(1500);
+    expect(result.lines[0].outputTokens).toBe(250);
+  });
+
+  it("still refuses a file with neither shape", () => {
+    const result = parseUsageCsv("model,requests\nGPT-6.3 Astra,1000");
+    expect(result.ok).toBe(false);
+    expect(result.error).toMatch(/total_input_tokens/i);
+  });
+
+  it("reads a file with a byte order mark, CRLF endings and thousands separators", () => {
+    const csv = "\uFEFFmodel,requests,input_tokens,output_tokens\r\nGPT-6.3 Astra,\"1,200\",1000,100\r\n";
+    const result = parseUsageCsv(csv);
+    expect(result.ok).toBe(true);
+    expect(result.lines[0].requestsPerMonth).toBe(1200);
+  });
+
+  it("skips a row whose request count is zero instead of dividing by it", () => {
+    const result = parseUsageCsv(
+      [
+        "model,requests,total_input_tokens,total_output_tokens",
+        "GPT-6.3 Astra,0,5000,500",
+        "GPT-6.3 Astra,100,200000,20000",
+      ].join("\n"),
+    );
+    expect(result.ok).toBe(true);
+    expect(result.lines[0].requestsPerMonth).toBe(100);
+    expect(Number.isFinite(result.lines[0].inputTokens)).toBe(true);
+  });
+});

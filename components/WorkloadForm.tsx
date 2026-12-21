@@ -143,11 +143,22 @@ export default function WorkloadForm() {
         setNotice({ tone: "error", text: result.error ?? "That file could not be read." });
         return;
       }
+      // CsvLine carries the model name as it appeared in the file; the form only
+      // needs the WorkloadLine fields, so build them explicitly.
       setLines(
-        result.lines.map((line) => {
-          const { sourceModel: _sourceModel, ...rest } = line;
-          return rest;
-        }),
+        result.lines.map((line) => ({
+          id: line.id,
+          label: line.label,
+          owner: line.owner,
+          modelId: line.modelId,
+          requestsPerMonth: line.requestsPerMonth,
+          inputTokens: line.inputTokens,
+          outputTokens: line.outputTokens,
+          taskType: line.taskType,
+          quality: line.quality,
+          cacheableShare: line.cacheableShare,
+          batchShare: line.batchShare,
+        })),
       );
       setInferred({});
       setNotice({

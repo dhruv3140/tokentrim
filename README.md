@@ -18,8 +18,9 @@ load the example workload, press "Show my savings", land on the report, scroll t
 the lead form.
 
 **Usage import:** "Import a usage CSV" on the home page reads an export you already have. It needs a model
-column, a requests column, and per-request `input_tokens` and `output_tokens`; a `team` or `project` column
-becomes the team rollup. Try `public/usage-sample.csv`. A file with no token columns is refused with a
+column, a requests column, and token columns: either per-request `input_tokens` and `output_tokens`, or
+monthly `total_input_tokens` and `total_output_tokens`, which are divided by each row's request count. When a
+file carries both shapes the per-request columns win. A `team` or `project` column becomes the team rollup. Try `public/usage-sample.csv`. A file with no token columns is refused with a
 message naming the columns it needs, and a model with no published price is skipped by name rather than
 matched to something close.
 

@@ -114,3 +114,29 @@ I can prove it is consistent with the code and that the orchestration, validatio
 against a stub, and that is all I will claim.
 **Tomorrow:** The pre-submission pass: rotate the Resend key, verify the live URL, the video, the root
 files and CI, then report ready or missing.
+
+## Day 6 — 2026-12-21
+**Hours worked:** 1.5 (agent-assisted; see RETRO.md question 4)
+**Shipped today:** The usage import now takes the other shape real exports come in. Until today it required
+per-request `input_tokens` and `output_tokens` and refused a file whose token columns were monthly totals;
+it now reads `total_input_tokens` and `total_output_tokens`, divides each row by that row's request count,
+and says in the notice that it did. When a file carries both shapes the per-request columns win, so a stray
+totals column cannot override real counts. Five new tests cover the totals path, a file with a byte order
+mark, CRLF endings and thousands separators, a zero-request row that must not be divided by, and the refusal
+when neither shape is present. 65 tests, all passing, lint clean, build clean. The day also covered the
+submission itself: the Internshala thread was marked with the same repo and live URL that went into the
+Google Form on 18 Dec, after checking that the control recorded the existing submission rather than asking
+for a new one.
+**Learned:** The useful distinction in an import is not the column name but whether the number is per
+request or per month, and getting that wrong is a factor of the request count, not a rounding error. The
+cheap fix was one division; the test that matters is the file carrying both shapes, because that is the one
+where the wrong column could quietly win. Second, smaller thing: CI passes on warnings, and one warning sat
+on an unused destructured field in the exact mapping that had just shipped. Fixing it made the mapping
+explicit, which is what I should have written the first time.
+**Stuck on:** Nothing blocking. Worth recording plainly, because the brief reads commit dates and log
+entries side by side: the deliverable went in on 18 Dec, and this sixth day's work happened after that, on
+the deadline day. The sequence is visible in the git history either way, and it is better stated here than
+glossed.
+**Tomorrow:** Nothing scheduled. If this clears Round 1, Round 2 arrives within three working days of
+tonight's deadline, and the first thing I would do is re-read the price book against the providers' pages
+before trusting any number from it again.

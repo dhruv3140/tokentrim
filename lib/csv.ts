@@ -30,6 +30,23 @@ const MODEL_KEYS = ["model", "modelname", "modelid", "modelused", "name"];
 const REQUEST_KEYS = ["requests", "requestcount", "calls", "callcount", "requestsmonth", "count", "n"];
 const INPUT_KEYS = ["inputtokens", "prompttokens", "input", "tokensin", "prompt"];
 const OUTPUT_KEYS = ["outputtokens", "completiontokens", "output", "tokensout", "completion"];
+// Some exports give monthly token totals instead of per-request counts.
+const TOTAL_INPUT_KEYS = [
+  "totalinputtokens",
+  "inputtokenstotal",
+  "inputtokenstotals",
+  "totalprompttokens",
+  "prompttokenstotal",
+  "totalinput",
+];
+const TOTAL_OUTPUT_KEYS = [
+  "totaloutputtokens",
+  "outputtokenstotal",
+  "outputtokenstotals",
+  "totalcompletiontokens",
+  "completiontokenstotal",
+  "totaloutput",
+];
 const OWNER_KEYS = ["team", "project", "owner", "app", "feature", "workspace"];
 
 function normaliseHeader(value: string): string {
@@ -127,6 +144,10 @@ export function parseUsageCsv(text: string, maxLines = 8): CsvImport {
   const requestIndex = pick(headers, REQUEST_KEYS);
   const inputIndex = pick(headers, INPUT_KEYS);
   const outputIndex = pick(headers, OUTPUT_KEYS);
+  const totalInputIndex = pick(headers, TOTAL_INPUT_KEYS);
+  const totalOutputIndex = pick(headers, TOTAL_OUTPUT_KEYS);
+  const hasInput = inputIndex !== -1 || totalInputIndex !== -1;
+  const hasOutput = outputIndex !== -1 || totalOutputIndex !== -1;
   const ownerIndex = pick(headers, OWNER_KEYS);
 
   if (modelIndex === -1 || requestIndex === -1) {
@@ -136,11 +157,11 @@ export function parseUsageCsv(text: string, maxLines = 8): CsvImport {
         "That file needs a model column and a requests column. Accepted names include model, model_name, requests, request_count and calls.",
     };
   }
-  if (inputIndex === -1 || outputIndex === -1) {
+  if (!hasInput || !hasOutput) {
     return {
       ...empty,
       error:
-        "That file has no token columns, so it cannot be priced. Add input_tokens and output_tokens (per request), or type the workload into the form.",
+        "That file has no token columns, so it cannot be priced. Add input_tokens and output_tokens per request, or total_input_tokens and total_output_tokens alongside a request count, or type the workload into the form.",
     };
   }
 
@@ -180,9 +201,23 @@ export function parseUsageCsv(text: string, maxLines = 8): CsvImport {
       inputTokens: 0,
       outputTokens: 0,
     };
+    // Per-request columns win when both shapes are present; a totals column is
+    // divided by that row's requests so the engine still sees tokens per request.
+    const inputPerRequest =
+      inputIndex !== -1 && (cells[inputIndex] ?? "").trim() !== ""
+        ? toNumber(cells[inputIndex] ?? "")
+        : totalInputIndex !== -1
+          ? toNumber(cells[totalInputIndex] ?? "") / requests
+          : 0;
+    const outputPerRequest =
+      outputIndex !== -1 && (cells[outputIndex] ?? "").trim() !== ""
+        ? toNumber(cells[outputIndex] ?? "")
+        : totalOutputIndex !== -1
+          ? toNumber(cells[totalOutputIndex] ?? "") / requests
+          : 0;
     current.requests += requests;
-    current.inputTokens += toNumber(cells[inputIndex] ?? "") * requests;
-    current.outputTokens += toNumber(cells[outputIndex] ?? "") * requests;
+    current.inputTokens += inputPerRequest * requests;
+    current.outputTokens += outputPerRequest * requests;
     buckets.set(key, current);
   }
 
@@ -219,7 +254,9 @@ export function parseUsageCsv(text: string, maxLines = 8): CsvImport {
   }));
 
   const notes = [
-    "Token columns were read as tokens per request, and averaged across each model's rows.",
+    totalInputIndex !== -1 || totalOutputIndex !== -1
+      ? "This file reports monthly token totals, so they were divided by each row's request count to get tokens per request."
+      : "Token columns were read as tokens per request, and averaged across each model's rows.",
     "Task type starts as chat and the quality bar as good enough. Change them per line; that is what decides how far a model can move.",
     "Repeated-prefix and batch shares start at zero, because a usage export does not record them.",
   ];
